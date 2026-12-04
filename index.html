@@ -77,6 +77,14 @@
     .detail-card.clickable:focus-visible { outline: 3px solid #7da4df; outline-offset: 3px; }
     .detail-icon { display: grid; place-items: center; width: 29px; height: 29px; border-radius: 9px; background: #edf2fa; color: var(--green); font-size: 15px; }
     .detail-card h3 { margin: 7px 0 0; font-size: 14px; letter-spacing: -.03em; }
+    .projects-section { margin-top: 24px; }
+    .project-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 12px; }
+    .project-card { padding: 16px; border: 1px solid #dce2e9; border-radius: 16px; background: #fff; box-shadow: 0 6px 20px rgba(23, 45, 70, .06); }
+    .project-card h3 { margin: 0 0 12px; font-size: 16px; }
+    .project-links { display: flex; flex-wrap: wrap; gap: 8px; }
+    .project-links a { display: inline-flex; align-items: center; justify-content: center; min-width: 120px; min-height: 52px; padding: 13px 20px; border: 1px solid #c9d7e9; border-radius: 14px; color: var(--green-dark); background: #f2f6fc; text-decoration: none; font-size: 15px; font-weight: 800; box-shadow: 0 3px 9px rgba(23, 59, 118, .08); transition: transform .16s ease, border-color .16s ease, background .16s ease; }
+    .project-links a:hover { transform: translateY(-2px); border-color: #9db7db; background: #e6eef9; }
+    .project-links a:hover { border-color: #b7c8e3; background: #edf2fa; }
     .detail-card p { display: none; }
     .coming-soon { margin-top: auto; padding-top: 8px; color: #89958e; text-transform: uppercase; letter-spacing: .05em; font-size: 8px; font-weight: 800; }
     .file-link { display: inline-flex; align-items: center; gap: 4px; width: fit-content; max-width: 100%; margin-top: auto; padding-top: 8px; color: var(--green); text-decoration: none; font-size: 10px; font-weight: 800; overflow-wrap: anywhere; }
@@ -147,6 +155,10 @@
         <article class="detail-card" data-section="Data"><span class="detail-icon" aria-hidden="true">▤</span><h3>Data</h3><p>Infrastructure registers and related spreadsheet data will be added here.</p><span class="coming-soon">Information to be added</span></article>
         <article class="detail-card" data-section="Reference Photos"><span class="detail-icon" aria-hidden="true">▧</span><h3>Reference Photos</h3><p>Reference images and site photographs for this campus will be added here.</p><span class="coming-soon">Information to be added</span></article>
       </div>
+      <section class="projects-section" id="projects-section" hidden>
+        <div class="section-heading"><h2>Projects</h2><span>Project files and links</span></div>
+        <div class="project-list" id="project-list"></div>
+      </section>
       <div class="empty-note">This page is ready for your school information. Share the data, files, or photos when you’re ready, and they can be added to the relevant section.</div>
     </section>
   </main>
@@ -188,6 +200,18 @@
         "CAD": { path: "school-data/FS%20Pre%20School%20Vesu/CAD/FPV%20KEY%20PLAN.html", label: "Open Vesu CAD" },
         "Reference Photos": { path: "https://photos.app.goo.gl/SQNWXDG7YWCQvfCJ9", label: "Open Vesu reference photos" }
       }
+    };
+
+    const schoolProjects = {
+      "FS Pre School Vesu": [{
+        name: "FPV BACKYARD REVAMP",
+        files: [
+          { label: "CAD", path: "school-data/FS%20Pre%20School%20Vesu/PROJECTS/FPV%20BACKYARD%20REVAMP/CAD/FPV%20PLAY%20AREA%20REVAMP_canvas.html" },
+          { label: "3D", path: "school-data/FS%20Pre%20School%20Vesu/PROJECTS/FPV%20BACKYARD%20REVAMP/3D/index.html" },
+          { label: "360", path: "school-data/FS%20Pre%20School%20Vesu/PROJECTS/FPV%20BACKYARD%20REVAMP/360/FPV%20BACKYARD%20360.html" },
+          { label: "Photos", path: "https://photos.app.goo.gl/SQNWXDG7YWCQvfCJ9", external: true }
+        ]
+      }]
     };
 
     const grid = document.getElementById("school-grid");
@@ -249,6 +273,29 @@
           placeholder.textContent = "Information to be added";
           card.appendChild(placeholder);
         }
+      });
+      const projects = schoolProjects[school.code] || [];
+      const projectsSection = document.getElementById("projects-section");
+      const projectList = document.getElementById("project-list");
+      projectList.replaceChildren();
+      projectsSection.hidden = projects.length === 0;
+      projects.forEach(project => {
+        const article = document.createElement("article");
+        article.className = "project-card";
+        const title = document.createElement("h3");
+        title.textContent = project.name;
+        const links = document.createElement("div");
+        links.className = "project-links";
+        project.files.forEach(file => {
+          const link = document.createElement("a");
+          link.href = file.path;
+          link.textContent = `${file.label} ↗`;
+          link.target = "_blank";
+          link.rel = "noopener";
+          links.appendChild(link);
+        });
+        article.append(title, links);
+        projectList.appendChild(article);
       });
       homeView.hidden = true;
       schoolView.hidden = false;
