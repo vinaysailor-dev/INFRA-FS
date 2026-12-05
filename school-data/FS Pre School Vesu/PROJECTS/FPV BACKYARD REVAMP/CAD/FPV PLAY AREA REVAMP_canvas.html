@@ -6,35 +6,52 @@
 <title>FPV PLAY AREA REVAMP</title>
 <style>
   html, body { margin:0; padding:0; height:100%; overflow:hidden; font-family: system-ui, sans-serif; overscroll-behavior:none; }
-  #canvasWrap { position:relative; width:100vw; height:100vh; background:#ffffff; touch-action:none; }
+  #canvasWrap { position:relative; width:100vw; height:100vh; height:100dvh; background:#ffffff; touch-action:none; }
   canvas { display:block; width:100%; height:100%; cursor:grab; touch-action:none; }
   canvas.dragging { cursor:grabbing; }
-  #toolbar { position:fixed; top:12px; left:50%; transform:translateX(-50%); background:rgba(248,250,253,0.98); border:1px solid #b9c5d3; padding:10px 14px; border-radius:10px; font-size:12px; display:flex !important; gap:9px; align-items:center; z-index:1000; box-shadow:0 4px 14px rgba(22,38,61,0.3), 0 1px 2px rgba(22,38,61,0.16); visibility:visible; opacity:1; pointer-events:auto; }
-  #toolbar button { background:linear-gradient(#fff,#edf1f6); border:1px solid #c4ccd8; border-bottom-color:#aab4c2; border-radius:6px; padding:7px 13px; font-size:13px; font-weight:600; color:#26364a; cursor:pointer; box-shadow:0 1px 2px rgba(25,40,60,0.15), inset 0 1px 0 rgba(255,255,255,0.9); transition:background .12s, box-shadow .12s, transform .12s; }
-  #toolbar button:hover:not(:disabled) { background:linear-gradient(#fff,#e4ebf4); box-shadow:0 2px 5px rgba(25,40,60,0.2), inset 0 1px 0 #fff; transform:translateY(-1px); }
+  #toolbar { position:fixed; bottom:calc(12px + env(safe-area-inset-bottom, 0px)); left:50%; transform:translateX(-50%); background:transparent; border:0; padding:0; border-radius:0; font-size:12px; display:flex !important; gap:9px; align-items:center; z-index:1000; box-shadow:none; visibility:visible; opacity:1; pointer-events:auto; }
+  #toolbar button { background:linear-gradient(#fff,#edf1f6); border:1px solid #c4ccd8; border-bottom-color:#aab4c2; border-radius:6px; padding:7px 13px; font-size:13px; font-weight:600; color:#26364a; cursor:pointer; box-shadow:0 1px 2px rgba(25,40,60,0.15), inset 0 1px 0 rgba(255,255,255,0.9); }
   #toolbar button:active:not(:disabled) { transform:translateY(1px); box-shadow:inset 0 1px 3px rgba(25,40,60,0.2); }
   #toolbar button:disabled { opacity:.5; cursor:default; box-shadow:none; }
   #toolbar button.active { background:linear-gradient(#326fc4,#2457a7); border-color:#194987; color:#fff; box-shadow:0 2px 5px rgba(36,87,167,0.32), inset 0 1px 0 rgba(255,255,255,0.22); }
+  #areaModeMenu { display:none; position:absolute; left:50%; bottom:calc(100% + 8px); transform:translateX(-50%); gap:6px; padding:6px; border:1px solid #b9c5d3; border-radius:10px; background:rgba(248,250,253,.98); box-shadow:0 4px 14px rgba(22,38,61,.25); }
+  #areaModeMenu.open { display:flex; }
+  #areaModeMenu button { min-height:40px; white-space:nowrap; }
   #toolbar .tool-icon { width:16px; height:16px; margin-right:6px; vertical-align:-3px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
-  #measureReadout { min-width:190px; color:#222; font-variant-numeric:tabular-nums; }
+  #measureReadout { display:none !important; min-width:190px; color:#222; font-variant-numeric:tabular-nums; }
   #measureReadout:empty { display:none; }
-  #toolbar { left:50%; flex-wrap:wrap; justify-content:center; width:max-content; max-width:calc(100vw - 24px); padding:10px 14px; gap:9px; }
-  #toolbar button { padding:10px 16px; font-size:14px; min-height:42px; }
+  #toolbar { left:50%; flex-wrap:wrap; justify-content:center; width:max-content; max-width:calc(100vw - 24px); padding:0; gap:9px; }
+  #toolbar button { padding:10px 16px; font-size:14px; min-height:44px; }
   #measureReadout { flex-basis:100%; text-align:center; min-width:0; }
-  #measurePanel { position:absolute; z-index:9; top:12px; right:12px; width:260px; max-height:42vh; background:rgba(20,29,35,.96); color:#e9efef; border:1px solid #34444a; border-radius:9px; display:flex; flex-direction:column; padding:12px; font:13px system-ui,sans-serif; box-shadow:0 5px 18px #0003; }
-  #measurePanel h2 { margin:0; font-size:14px; }
-  #measurePanel h2 small { float:right; color:#91a0a4; font:10px Consolas,monospace; }
-  #measurePanel .panel-kicker { color:#8aa0a2; font:9px Consolas,monospace; letter-spacing:.12em; margin-bottom:4px; }
-  #measureList { min-height:0; overflow:auto; padding:6px 0; }
-  .measure-row { display:grid; grid-template-columns:1fr auto auto; gap:6px; align-items:center; padding:7px 2px; border-bottom:1px solid #29383f; font-size:10px; }
-  .measure-row small { display:block; color:#91a0a4; margin-top:4px; }
-  .measure-row strong { color:#b5e8d3; font:11px Consolas,monospace; }
-  .measure-row button { border:0; background:none; color:#9daeb0; font-size:17px; cursor:pointer; }
-  .measure-empty { color:#829397; font-size:11px; line-height:1.6; padding:12px 4px; }
-  .measure-totals { border-top:1px solid #34434a; padding-top:8px; display:grid; gap:5px; }
-  .measure-total { display:flex; justify-content:space-between; color:#afbdbe; font-size:10px; }
-  .measure-total strong { color:#8de0c1; font:600 11px Consolas,monospace; }
-  @media(max-width:760px) { #measurePanel { top:8px; right:8px; width:min(230px,60vw); max-height:45vh; padding:9px; } #toolbar { left:50%; max-width:calc(100vw - 16px); top:8px; } #toolbar button { padding:8px 10px; font-size:12px; } }
+  #measurePanel { position:absolute; z-index:9; top:12px; right:12px; width:246px; max-height:44vh; background:rgba(20,29,35,.96); color:#e9efef; border:1px solid #34444a; border-radius:7px; display:flex; flex-direction:column; padding:9px 11px; font:11px system-ui,sans-serif; box-shadow:0 4px 13px #0003; }
+  #measurePanel h2 { margin:0; font-size:13px; }
+  #measurePanel h2 small { float:right; color:#aab8bb; font:10px Consolas,monospace; }
+  #measurePanel .panel-kicker { color:#9aafb1; font:8px Consolas,monospace; letter-spacing:.12em; margin-bottom:2px; }
+  #measureList { min-height:0; overflow:auto; padding:2px 0; }
+  .measure-row { display:grid; grid-template-columns:1fr auto auto; gap:5px; align-items:center; padding:4px 2px; border-bottom:1px solid #29383f; font-size:10px; }
+  .measure-row b { font-size:12px; }
+  .measure-row strong { color:#b5e8d3; font:10px Consolas,monospace; }
+  .measure-row button { border:0; background:none; color:#9daeb0; font-size:12px; cursor:pointer; }
+  .measure-empty { color:#9aa9ab; font-size:9px; line-height:1.4; padding:6px 3px; }
+  .measure-totals { border-top:1px solid #34434a; padding-top:5px; display:grid; gap:3px; }
+  .measure-total { display:flex; justify-content:space-between; color:#bdc9ca; font-size:9px; }
+  .measure-total strong { color:#8de0c1; font:600 10px Consolas,monospace; }
+  @media(max-width:760px) {
+    #measurePanel { top:8px; right:8px; width:min(210px,calc(100vw - 16px)); max-height:none; padding:7px 9px; }
+    #measurePanel .panel-kicker, #measurePanel h2, #measureList { display:none; }
+    .measure-totals { border-top:0; padding-top:0; gap:2px; }
+    #toolbar { left:8px; right:8px; bottom:calc(8px + env(safe-area-inset-bottom, 0px)); transform:none; width:auto; max-width:none; flex-wrap:nowrap; padding:0; gap:5px; border-radius:0; }
+    #toolbar button { flex:1 1 0; min-width:0; min-height:48px; padding:8px 2px; font-size:11px; white-space:nowrap; }
+    #toolbar .tool-icon { display:none; }
+    #areaModeMenu { left:0; transform:none; }
+    #areaModeMenu button { flex:0 0 auto; min-height:44px; }
+    #measureReadout { font-size:12px; line-height:1.35; }
+  }
+  @media(max-width:420px) {
+    #toolbar { gap:4px; padding:0; }
+    #toolbar button { flex:1 1 0; min-height:48px; padding:7px 1px; font-size:10px; }
+    #measurePanel { width:min(210px,calc(100vw - 16px)); }
+  }
   canvas.measuring { cursor:crosshair; }
   canvas.areaing { cursor:crosshair; }
 </style>
@@ -44,10 +61,9 @@
   <canvas id="c"></canvas>
   <div id="toolbar">
     <button id="zoomFit">Fit</button>
-    <button id="zoomIn">+</button>
-    <button id="zoomOut">−</button>
     <button id="measureTool"><svg class="tool-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16 16 4"/><circle cx="4" cy="16" r="2"/><circle cx="16" cy="4" r="2"/><path d="m7 13 1.5 1.5M10 10l1.5 1.5M13 7l1.5 1.5"/></svg>Distance</button>
     <button id="areaTool"><svg class="tool-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="m3 15 2-10 10 2 2 8-14 0Z"/><circle cx="3" cy="15" r="1.5"/><circle cx="5" cy="5" r="1.5"/><circle cx="15" cy="7" r="1.5"/><circle cx="17" cy="15" r="1.5"/></svg>Area</button>
+    <div id="areaModeMenu" role="group" aria-label="Choose area measurement mode"><button type="button" data-area-mode="rectangle">Rectangle</button><button type="button" data-area-mode="polyline">Polyline</button></div>
     <button id="finishArea" disabled>Finish area</button>
     <button id="clearMeasure">Clear</button>
     <span id="measureReadout">Measure: off</span>
@@ -262,8 +278,10 @@ let measureActive = false;
 let measureHoverPoint = null, pendingMeasureHover = null, hoverFrameQueued = false;
 const areaPoints = [];
 const completedAreas = [];
-let areaActive = false;
+const completedAreaModes = [];
+let areaActive = false, areaMode = 'polyline';
 let areaFinished = false;
+let rectangleStart = null, editingCorner = null;
 function polygonAreaM2(points) {
   if (points.length < 3) return 0;
   let twiceArea = 0;
@@ -273,7 +291,7 @@ function polygonAreaM2(points) {
   }
   return Math.abs(twiceArea) / 2_000_000;
 }
-function renderMeasurementList(){const entries=[...completedDistances.map((m,index)=>({type:'distance',value:Math.hypot(m.end.x-m.start.x,m.end.y-m.start.y)/1000,sourceIndex:index})),...completedAreas.map((points,index)=>({type:'area',value:polygonAreaM2(points),sourceIndex:index}))],list=document.getElementById('measureList');document.getElementById('measureCount').textContent=`${entries.length} items`;list.innerHTML=entries.length?entries.map((m,index)=>`<div class="measure-row"><span><b>${m.type==='distance'?'Dimension':'Area'} ${index+1}</b><small>${m.type==='distance'?'Distance measurement':'Polygon area'}</small></span><strong>${m.value.toFixed(2)} ${m.type==='distance'?'m':'m²'}</strong><button data-remove-measure="${m.type}:${m.sourceIndex}">×</button></div>`).join(''):'<div class="measure-empty">Saved distances and areas appear here.</div>';list.querySelectorAll('[data-remove-measure]').forEach(b=>b.onclick=()=>{const[type,index]=b.dataset.removeMeasure.split(':');(type==='distance'?completedDistances:completedAreas).splice(Number(index),1);renderMeasurementList();draw();});document.getElementById('totalLength').textContent=completedDistances.reduce((s,m)=>s+Math.hypot(m.end.x-m.start.x,m.end.y-m.start.y)/1000,0).toFixed(2)+' m';document.getElementById('totalArea').textContent=completedAreas.reduce((s,p)=>s+polygonAreaM2(p),0).toFixed(2)+' m²';}function drawAreaShape(points, finished, areaNumber) {
+function renderMeasurementList(){const entries=[...completedDistances.map((m,index)=>({type:'distance',value:Math.hypot(m.end.x-m.start.x,m.end.y-m.start.y)/1000,sourceIndex:index})),...completedAreas.map((points,index)=>({type:'area',value:polygonAreaM2(points),sourceIndex:index}))],list=document.getElementById('measureList');document.getElementById('measureCount').textContent=`${entries.length} items`;list.innerHTML=entries.length?entries.map((m,index)=>{const secondary=m.type==='distance'?`${(m.value*3.280839895).toFixed(2)} ft`:`${(m.value*10.7639104).toFixed(2)} ft²`;return `<div class="measure-row"><span><b>${m.type==='distance'?'Dimension':'Area'} ${index+1}</b></span><strong>${m.value.toFixed(2)} ${m.type==='distance'?'m':'m²'}<br>${secondary}</strong><button data-remove-measure="${m.type}:${m.sourceIndex}">×</button></div>`;}).join(''):'<div class="measure-empty">Saved distances and areas appear here.</div>';list.querySelectorAll('[data-remove-measure]').forEach(b=>b.onclick=()=>{const[type,index]=b.dataset.removeMeasure.split(':');(type==='distance'?completedDistances:completedAreas).splice(Number(index),1);if(type==='area')completedAreaModes.splice(Number(index),1);renderMeasurementList();draw();});const totalLength=completedDistances.reduce((s,m)=>s+Math.hypot(m.end.x-m.start.x,m.end.y-m.start.y)/1000,0),totalArea=completedAreas.reduce((s,p)=>s+polygonAreaM2(p),0);document.getElementById('totalLength').innerHTML=`${totalLength.toFixed(2)} m<br>${(totalLength*3.280839895).toFixed(2)} ft`;document.getElementById('totalArea').innerHTML=`${totalArea.toFixed(2)} m²<br>${(totalArea*10.7639104).toFixed(2)} ft²`;}function drawAreaShape(points, finished, areaNumber) {
   if (!points.length) return;
   ctx.save();
   const screenPoints = points.map(p => worldToScreen(p.x,p.y));
@@ -309,14 +327,33 @@ function drawArea() {
   completedAreas.forEach((area,index)=>drawAreaShape(area,true,index+1));
   drawAreaShape(areaPoints,areaFinished,completedAreas.length+1);
 }
+function setRectanglePreview(a,b) {
+  const x0=Math.min(a.x,b.x),x1=Math.max(a.x,b.x),y0=Math.min(a.y,b.y),y1=Math.max(a.y,b.y);
+  areaPoints.splice(0,areaPoints.length,{x:x0,y:y1},{x:x1,y:y1},{x:x1,y:y0},{x:x0,y:y0});
+}
+function findRectangleCorner(clientX,clientY) {
+  let closest=null,best=16*16;
+  for(let areaIndex=0;areaIndex<completedAreas.length;areaIndex++){
+    if(completedAreaModes[areaIndex]!=='rectangle')continue;
+    completedAreas[areaIndex].forEach((p,pointIndex)=>{const [x,y]=worldToScreen(p.x,p.y),dx=x-clientX,dy=y-clientY,d=dx*dx+dy*dy;if(d<best){best=d;closest={areaIndex,pointIndex};}});
+  }
+  return closest;
+}
+function finishRectangle() {
+  if(areaPoints.length!==4||polygonAreaM2(areaPoints)<=0){areaPoints.length=0;rectangleStart=null;draw();return;}
+  completedAreas.push(areaPoints.map(p=>({...p})));completedAreaModes.push('rectangle');
+  areaPoints.length=0;areaFinished=false;rectangleStart=null;
+  renderMeasurementList();draw();
+}
 function addAreaPoint(x,y) {
   areaPoints.push(snapToGeometry(x,y));
   document.getElementById('finishArea').disabled = areaPoints.length < 3;
   draw();
 }
 function finishArea() {
-  if (areaPoints.length < 3) return;
+  if (areaMode!=='polyline'||areaPoints.length < 3) return;
   completedAreas.push(areaPoints.map(p=>({...p})));
+  completedAreaModes.push('polyline');
   areaPoints.length = 0; areaFinished = false; areaActive = true;
   canvas.classList.add('areaing');
   document.getElementById('areaTool').classList.add('active');
@@ -471,6 +508,8 @@ document.getElementById('measureTool').onclick = () => {
   measureActive = !measureActive;
   measureHoverPoint=null;
   areaActive = false;
+  document.getElementById('areaModeMenu').classList.remove('open');
+  document.getElementById('finishArea').style.display='';
   canvas.classList.remove('areaing');
   document.getElementById('areaTool').classList.remove('active');
   canvas.classList.toggle('measuring', measureActive);
@@ -478,22 +517,20 @@ document.getElementById('measureTool').onclick = () => {
   updateMeasureReadout();
 };
 document.getElementById('areaTool').onclick = () => {
-  if (!areaActive) {
-    areaActive = true; measureActive = false; measureHoverPoint=null;
-    canvas.classList.add('areaing'); canvas.classList.remove('measuring');
-    document.getElementById('measureTool').classList.remove('active');
-    document.getElementById('areaTool').classList.add('active');
-    document.getElementById('measureReadout').textContent = 'Click boundary points, then Finish area';
-  } else if (areaPoints.length >= 3) finishArea();
-  else {
-    areaActive = false;
-    canvas.classList.remove('areaing');
-    document.getElementById('areaTool').classList.remove('active');
-    document.getElementById('finishArea').disabled = true;
-    document.getElementById('measureReadout').textContent = '';
-  }
-  draw();
+  document.getElementById('areaModeMenu').classList.toggle('open');
 };
+document.querySelectorAll('[data-area-mode]').forEach(button=>button.onclick=()=>{
+  areaMode=button.dataset.areaMode;areaActive=true;measureActive=false;measureHoverPoint=null;
+  areaPoints.length=0;rectangleStart=null;editingCorner=null;areaFinished=false;
+  canvas.classList.add('areaing');canvas.classList.remove('measuring');
+  document.getElementById('measureTool').classList.remove('active');
+  document.getElementById('areaTool').classList.add('active');
+  document.getElementById('areaModeMenu').classList.remove('open');
+  document.getElementById('finishArea').style.display=areaMode==='polyline'?'':'none';
+  document.getElementById('finishArea').disabled=true;
+  document.getElementById('measureReadout').textContent=areaMode==='rectangle'?'Drag to draw a rectangle; drag a corner to edit':'Click boundary points, then Finish area';
+  draw();
+});
 document.getElementById('finishArea').onclick = finishArea;
 document.getElementById('clearMeasure').onclick = () => {
   measurePoints.length = 0;
@@ -501,13 +538,26 @@ document.getElementById('clearMeasure').onclick = () => {
   measureHoverPoint=null;
   areaPoints.length = 0; areaFinished = false;
   completedAreas.length = 0;
+  completedAreaModes.length = 0;
+  rectangleStart=null;editingCorner=null;
   renderMeasurementList();
   document.getElementById('finishArea').disabled = true;
   updateMeasureReadout(); draw();
 };
 
-let isDragging = false, lastX=0, lastY=0;
+let isDragging = false, middlePanning = false, lastX=0, lastY=0;
 canvas.addEventListener('mousedown', (ev) => {
+  if (ev.button === 1 && (measureActive || areaActive)) {
+    ev.preventDefault(); middlePanning = true; lastX=ev.clientX; lastY=ev.clientY;
+    canvas.classList.add('dragging'); return;
+  }
+  if(areaActive&&areaMode==='rectangle'){
+    const rect=canvas.getBoundingClientRect(),sx=ev.clientX-rect.left,sy=ev.clientY-rect.top;
+    editingCorner=findRectangleCorner(sx,sy);
+    if(editingCorner){ev.preventDefault();return;}
+    const [x,y]=screenToWorld(sx,sy);rectangleStart={x,y};
+    setRectanglePreview(rectangleStart,rectangleStart);draw();ev.preventDefault();return;
+  }
   if (measureActive) {
     const rect = canvas.getBoundingClientRect();
     const [rawX,rawY] = screenToWorld(ev.clientX-rect.left, ev.clientY-rect.top);
@@ -531,8 +581,14 @@ canvas.addEventListener('mousedown', (ev) => {
   isDragging = true; lastX = ev.clientX; lastY = ev.clientY;
   canvas.classList.add('dragging');
 });
-window.addEventListener('mouseup', () => { isDragging=false; canvas.classList.remove('dragging'); });
+window.addEventListener('mouseup', () => { isDragging=false; middlePanning=false; canvas.classList.remove('dragging'); });
 window.addEventListener('mousemove', (ev) => {
+  if(editingCorner){const rect=canvas.getBoundingClientRect(),[x,y]=screenToWorld(ev.clientX-rect.left,ev.clientY-rect.top);completedAreas[editingCorner.areaIndex][editingCorner.pointIndex]=snapToGeometry(x,y);renderMeasurementList();draw();return;}
+  if(rectangleStart){const rect=canvas.getBoundingClientRect(),[x,y]=screenToWorld(ev.clientX-rect.left,ev.clientY-rect.top);setRectanglePreview(rectangleStart,{x,y});draw();return;}
+  if (middlePanning) {
+    offsetX += ev.clientX-lastX; offsetY += ev.clientY-lastY;
+    lastX=ev.clientX; lastY=ev.clientY; draw(); return;
+  }
   if (measureActive && measurePoints.length===1) { queueDistancePreview(ev.clientX,ev.clientY); return; }
   if (!isDragging) return;
   const dx = ev.clientX - lastX, dy = ev.clientY - lastY;
@@ -540,6 +596,7 @@ window.addEventListener('mousemove', (ev) => {
   lastX = ev.clientX; lastY = ev.clientY;
   draw();
 });
+window.addEventListener('mouseup', () => { if(rectangleStart)finishRectangle(); editingCorner=null; });
 canvas.addEventListener('wheel', (ev) => {
   ev.preventDefault();
   const rect = canvas.getBoundingClientRect();
@@ -554,21 +611,8 @@ canvas.addEventListener('wheel', (ev) => {
 }, {passive:false});
 
 document.getElementById('zoomFit').onclick = () => { fitView(); draw(); };
-document.getElementById('zoomIn').onclick = () => {
-  scale *= 1.3;
-  offsetX = wrap.clientWidth/2 - (wrap.clientWidth/2-offsetX)*1.3;
-  offsetY = wrap.clientHeight/2 - (wrap.clientHeight/2-offsetY)*1.3;
-  draw();
-};
-document.getElementById('zoomOut').onclick = () => {
-  scale /= 1.3;
-  offsetX = wrap.clientWidth/2 - (wrap.clientWidth/2-offsetX)/1.3;
-  offsetY = wrap.clientHeight/2 - (wrap.clientHeight/2-offsetY)/1.3;
-  draw();
-};
-
-// ---- Touch support: one-finger pan, two-finger pinch-zoom ----
-let touchMode = null; // 'pan' | 'pinch'
+// ---- Touch support: one-finger measure, two-finger pan while measuring ----
+let touchMode = null; // 'pan' | 'pinch' | 'measure-pan'
 let lastTouchX = 0, lastTouchY = 0;
 let lastPinchDist = 0, lastPinchMidX = 0, lastPinchMidY = 0;
 
@@ -586,6 +630,12 @@ function touchMid(t0, t1, rect) {
 canvas.addEventListener('touchstart', (ev) => {
   ev.preventDefault();
   const rect = canvas.getBoundingClientRect();
+  if(areaActive&&areaMode==='rectangle'&&ev.touches.length===1){
+    const touch=ev.touches[0],sx=touch.clientX-rect.left,sy=touch.clientY-rect.top;
+    editingCorner=findRectangleCorner(sx,sy);
+    if(editingCorner){touchMode='rect-edit';return;}
+    const [x,y]=screenToWorld(sx,sy);rectangleStart={x,y};setRectanglePreview(rectangleStart,rectangleStart);touchMode='rect-draw';draw();return;
+  }
   if (measureActive && ev.touches.length === 1) {
     const touch = ev.touches[0];
     const [rawX,rawY] = screenToWorld(touch.clientX-rect.left, touch.clientY-rect.top);
@@ -608,6 +658,13 @@ canvas.addEventListener('touchstart', (ev) => {
     touchMode = null;
     return;
   }
+  if ((measureActive || areaActive) && ev.touches.length === 2) {
+    if(areaMode==='rectangle'&&rectangleStart){rectangleStart=null;areaPoints.length=0;draw();}
+    editingCorner=null;
+    touchMode = 'measure-pan';
+    [lastPinchMidX, lastPinchMidY] = touchMid(ev.touches[0], ev.touches[1], rect);
+    return;
+  }
   if (ev.touches.length === 1) {
     touchMode = 'pan';
     lastTouchX = ev.touches[0].clientX;
@@ -621,6 +678,14 @@ canvas.addEventListener('touchstart', (ev) => {
 
 canvas.addEventListener('touchmove', (ev) => {
   ev.preventDefault();
+  if(touchMode==='rect-draw'&&ev.touches.length===1){const rect=canvas.getBoundingClientRect(),touch=ev.touches[0],[x,y]=screenToWorld(touch.clientX-rect.left,touch.clientY-rect.top);setRectanglePreview(rectangleStart,{x,y});draw();return;}
+  if(touchMode==='rect-edit'&&editingCorner&&ev.touches.length===1){const rect=canvas.getBoundingClientRect(),touch=ev.touches[0],[x,y]=screenToWorld(touch.clientX-rect.left,touch.clientY-rect.top);completedAreas[editingCorner.areaIndex][editingCorner.pointIndex]=snapToGeometry(x,y);renderMeasurementList();draw();return;}
+  if (touchMode === 'measure-pan' && ev.touches.length === 2) {
+    const rect=canvas.getBoundingClientRect();
+    const [midX,midY]=touchMid(ev.touches[0],ev.touches[1],rect);
+    offsetX += midX-lastPinchMidX; offsetY += midY-lastPinchMidY;
+    lastPinchMidX=midX; lastPinchMidY=midY; draw(); return;
+  }
   if (measureActive && measurePoints.length===1 && ev.touches.length===1) {
     queueDistancePreview(ev.touches[0].clientX,ev.touches[0].clientY); return;
   }
@@ -655,6 +720,9 @@ canvas.addEventListener('touchmove', (ev) => {
 
 canvas.addEventListener('touchend', (ev) => {
   ev.preventDefault();
+  if(touchMode==='rect-draw'){finishRectangle();touchMode=null;return;}
+  if(touchMode==='rect-edit'){editingCorner=null;touchMode=null;return;}
+  if (touchMode === 'measure-pan') { touchMode=null; return; }
   if (ev.touches.length === 0) {
     touchMode = null;
   } else if (ev.touches.length === 1) {
@@ -666,7 +734,7 @@ canvas.addEventListener('touchend', (ev) => {
 
 draw();
 </script>
-<script src="../../../../_shared/project-navigation.js" data-base="../" data-project="{&quot;name&quot;:&quot;FPV BACKYARD REVAMP&quot;,&quot;school&quot;:&quot;FS Pre School Vesu&quot;,&quot;files&quot;:[{&quot;path&quot;:&quot;CAD/FPV PLAY AREA REVAMP_canvas.html&quot;,&quot;label&quot;:&quot;CAD&quot;},{&quot;path&quot;:&quot;3D/index.html&quot;,&quot;label&quot;:&quot;3D&quot;},{&quot;path&quot;:&quot;360/FPV BACKYARD 360.html&quot;,&quot;label&quot;:&quot;360&quot;},{&quot;label&quot;:&quot;Photos&quot;,&quot;external&quot;:true,&quot;path&quot;:&quot;https://photos.app.goo.gl/SQNWXDG7YWCQvfCJ9&quot;}]}" defer data-project-navigation></script></body>
+</body>
 </html>
 
 
