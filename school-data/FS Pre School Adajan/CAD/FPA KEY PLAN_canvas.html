@@ -14,6 +14,7 @@
   #toolbar button:active:not(:disabled) { transform:translateY(1px); box-shadow:inset 0 1px 3px rgba(25,40,60,0.2); }
   #toolbar button:disabled { opacity:.5; cursor:default; box-shadow:none; }
   #toolbar button.active { background:linear-gradient(#326fc4,#2457a7); border-color:#194987; color:#fff; box-shadow:0 2px 5px rgba(36,87,167,0.32), inset 0 1px 0 rgba(255,255,255,0.22); }
+  #toolbar .mobile-label { display:none; }
   #areaModeMenu { display:none; position:absolute; left:50%; bottom:calc(100% + 8px); transform:translateX(-50%); gap:6px; padding:6px; border:1px solid #b9c5d3; border-radius:10px; background:rgba(248,250,253,.98); box-shadow:0 4px 14px rgba(22,38,61,.25); }
   #areaModeMenu.open { display:flex; }
   #areaModeMenu button { min-height:40px; white-space:nowrap; }
@@ -43,6 +44,8 @@
     #toolbar { left:8px; right:8px; bottom:calc(8px + env(safe-area-inset-bottom, 0px)); transform:none; width:auto; max-width:none; flex-wrap:nowrap; padding:0; gap:5px; border-radius:0; }
     #toolbar button { flex:1 1 0; min-width:0; min-height:48px; padding:8px 2px; font-size:11px; white-space:nowrap; }
     #toolbar .tool-icon { display:none; }
+    #toolbar .desktop-label { display:none; }
+    #toolbar .mobile-label { display:inline; font-size:18px; }
     #areaModeMenu { left:0; transform:none; }
     #areaModeMenu button { flex:0 0 auto; min-height:44px; }
     #measureReadout { font-size:12px; line-height:1.35; }
@@ -66,6 +69,8 @@
     <div id="areaModeMenu" role="group" aria-label="Choose area measurement mode"><button type="button" data-area-mode="rectangle">Rectangle</button><button type="button" data-area-mode="polyline">Polyline</button></div>
     <button id="finishArea" disabled>Finish area</button>
     <button id="clearMeasure">Clear</button>
+    <button id="undoMeasure" type="button" aria-label="Undo" title="Undo" disabled><span class="desktop-label">Undo</span><span class="mobile-label" aria-hidden="true">↶</span></button>
+    <button id="redoMeasure" type="button" aria-label="Redo" title="Redo" disabled><span class="desktop-label">Redo</span><span class="mobile-label" aria-hidden="true">↷</span></button>
     <span id="measureReadout">Measure: off</span>
   </div>
 <aside id="measurePanel"><div class="panel-kicker">MEASUREMENTS</div><h2>Measurement list <small id="measureCount">0 items</small></h2><div id="measureList"><div class="measure-empty">Saved distances and areas appear here.</div></div><div class="measure-totals"><div class="measure-total"><span>Total length</span><strong id="totalLength">0.00 m</strong></div><div class="measure-total"><span>Total area</span><strong id="totalArea">0.00 m²</strong></div></div></aside>
@@ -282,6 +287,13 @@ const completedAreaModes = [];
 let areaActive = false, areaMode = 'polyline';
 let areaFinished = false;
 let rectangleStart = null, editingCorner = null;
+const undoHistory=[],redoHistory=[];
+function measurementSnapshot(){return JSON.stringify({completedDistances,completedAreas,completedAreaModes,areaPoints,measurePoints,areaActive,measureActive,areaMode,areaFinished});}
+function refreshHistoryButtons(){document.getElementById('undoMeasure').disabled=!undoHistory.length;document.getElementById('redoMeasure').disabled=!redoHistory.length;}
+function saveMeasurementHistory(){undoHistory.push(measurementSnapshot());if(undoHistory.length>80)undoHistory.shift();redoHistory.length=0;refreshHistoryButtons();}
+function restoreMeasurementSnapshot(snapshot){const s=JSON.parse(snapshot);completedDistances.splice(0,completedDistances.length,...s.completedDistances);completedAreas.splice(0,completedAreas.length,...s.completedAreas);completedAreaModes.splice(0,completedAreaModes.length,...s.completedAreaModes);areaPoints.splice(0,areaPoints.length,...s.areaPoints);measurePoints.splice(0,measurePoints.length,...s.measurePoints);areaActive=s.areaActive;measureActive=s.measureActive;areaMode=s.areaMode;areaFinished=s.areaFinished;rectangleStart=null;editingCorner=null;measureHoverPoint=null;document.getElementById('areaModeMenu').classList.remove('open');document.getElementById('areaTool').classList.toggle('active',areaActive);document.getElementById('measureTool').classList.toggle('active',measureActive);document.getElementById('finishArea').style.display=areaMode==='polyline'?'':'none';document.getElementById('finishArea').disabled=areaPoints.length<3;canvas.classList.toggle('areaing',areaActive);canvas.classList.toggle('measuring',measureActive);renderMeasurementList();updateMeasureReadout();refreshHistoryButtons();draw();}
+function undoMeasurement(){if(!undoHistory.length)return;redoHistory.push(measurementSnapshot());restoreMeasurementSnapshot(undoHistory.pop());}
+function redoMeasurement(){if(!redoHistory.length)return;undoHistory.push(measurementSnapshot());restoreMeasurementSnapshot(redoHistory.pop());}
 function polygonAreaM2(points) {
   if (points.length < 3) return 0;
   let twiceArea = 0;
@@ -291,7 +303,7 @@ function polygonAreaM2(points) {
   }
   return Math.abs(twiceArea) / 2_000_000;
 }
-function renderMeasurementList(){const entries=[...completedDistances.map((m,index)=>({type:'distance',value:Math.hypot(m.end.x-m.start.x,m.end.y-m.start.y)/1000,sourceIndex:index})),...completedAreas.map((points,index)=>({type:'area',value:polygonAreaM2(points),sourceIndex:index}))],list=document.getElementById('measureList');document.getElementById('measureCount').textContent=`${entries.length} items`;list.innerHTML=entries.length?entries.map((m,index)=>{const secondary=m.type==='distance'?`${(m.value*3.280839895).toFixed(2)} ft`:`${(m.value*10.7639104).toFixed(2)} ft²`;return `<div class="measure-row"><span><b>${m.type==='distance'?'Dimension':'Area'} ${index+1}</b></span><strong>${m.value.toFixed(2)} ${m.type==='distance'?'m':'m²'}<br>${secondary}</strong><button data-remove-measure="${m.type}:${m.sourceIndex}">×</button></div>`;}).join(''):'<div class="measure-empty">Saved distances and areas appear here.</div>';list.querySelectorAll('[data-remove-measure]').forEach(b=>b.onclick=()=>{const[type,index]=b.dataset.removeMeasure.split(':');(type==='distance'?completedDistances:completedAreas).splice(Number(index),1);if(type==='area')completedAreaModes.splice(Number(index),1);renderMeasurementList();draw();});const totalLength=completedDistances.reduce((s,m)=>s+Math.hypot(m.end.x-m.start.x,m.end.y-m.start.y)/1000,0),totalArea=completedAreas.reduce((s,p)=>s+polygonAreaM2(p),0);document.getElementById('totalLength').innerHTML=`${totalLength.toFixed(2)} m<br>${(totalLength*3.280839895).toFixed(2)} ft`;document.getElementById('totalArea').innerHTML=`${totalArea.toFixed(2)} m²<br>${(totalArea*10.7639104).toFixed(2)} ft²`;}function drawAreaShape(points, finished, areaNumber) {
+function renderMeasurementList(){const entries=[...completedDistances.map((m,index)=>({type:'distance',value:Math.hypot(m.end.x-m.start.x,m.end.y-m.start.y)/1000,sourceIndex:index})),...completedAreas.map((points,index)=>({type:'area',value:polygonAreaM2(points),sourceIndex:index}))],list=document.getElementById('measureList');document.getElementById('measureCount').textContent=`${entries.length} items`;list.innerHTML=entries.length?entries.map((m,index)=>{const secondary=m.type==='distance'?`${(m.value*3.280839895).toFixed(2)} ft`:`${(m.value*10.7639104).toFixed(2)} ft²`;return `<div class="measure-row"><span><b>${m.type==='distance'?'Dimension':'Area'} ${index+1}</b></span><strong>${m.value.toFixed(2)} ${m.type==='distance'?'m':'m²'}<br>${secondary}</strong><button data-remove-measure="${m.type}:${m.sourceIndex}">×</button></div>`;}).join(''):'<div class="measure-empty">Saved distances and areas appear here.</div>';list.querySelectorAll('[data-remove-measure]').forEach(b=>b.onclick=()=>{const[type,index]=b.dataset.removeMeasure.split(':');saveMeasurementHistory();(type==='distance'?completedDistances:completedAreas).splice(Number(index),1);if(type==='area')completedAreaModes.splice(Number(index),1);renderMeasurementList();draw();});const totalLength=completedDistances.reduce((s,m)=>s+Math.hypot(m.end.x-m.start.x,m.end.y-m.start.y)/1000,0),totalArea=completedAreas.reduce((s,p)=>s+polygonAreaM2(p),0);document.getElementById('totalLength').innerHTML=`${totalLength.toFixed(2)} m<br>${(totalLength*3.280839895).toFixed(2)} ft`;document.getElementById('totalArea').innerHTML=`${totalArea.toFixed(2)} m²<br>${(totalArea*10.7639104).toFixed(2)} ft²`;}function drawAreaShape(points, finished, areaNumber) {
   if (!points.length) return;
   ctx.save();
   const screenPoints = points.map(p => worldToScreen(p.x,p.y));
@@ -339,6 +351,8 @@ function findRectangleCorner(clientX,clientY) {
   }
   return closest;
 }
+function findDistancePoint(clientX,clientY){let closest=null,best=16*16;completedDistances.forEach((m,measurementIndex)=>[['start',m.start],['end',m.end]].forEach(([endpoint,p])=>{const [x,y]=worldToScreen(p.x,p.y),dx=x-clientX,dy=y-clientY,d=dx*dx+dy*dy;if(d<best){best=d;closest={measurementIndex,endpoint};}}));return closest;}
+function findAreaPoint(clientX,clientY){let closest=null,best=16*16;completedAreas.forEach((area,areaIndex)=>area.forEach((p,pointIndex)=>{const [x,y]=worldToScreen(p.x,p.y),dx=x-clientX,dy=y-clientY,d=dx*dx+dy*dy;if(d<best){best=d;closest={areaIndex,pointIndex};}}));return closest;}
 function finishRectangle() {
   if(areaPoints.length!==4||polygonAreaM2(areaPoints)<=0){areaPoints.length=0;rectangleStart=null;draw();return;}
   completedAreas.push(areaPoints.map(p=>({...p})));completedAreaModes.push('rectangle');
@@ -346,12 +360,14 @@ function finishRectangle() {
   renderMeasurementList();draw();
 }
 function addAreaPoint(x,y) {
+  saveMeasurementHistory();
   areaPoints.push(snapToGeometry(x,y));
   document.getElementById('finishArea').disabled = areaPoints.length < 3;
   draw();
 }
 function finishArea() {
   if (areaMode!=='polyline'||areaPoints.length < 3) return;
+  saveMeasurementHistory();
   completedAreas.push(areaPoints.map(p=>({...p})));
   completedAreaModes.push('polyline');
   areaPoints.length = 0; areaFinished = false; areaActive = true;
@@ -532,7 +548,11 @@ document.querySelectorAll('[data-area-mode]').forEach(button=>button.onclick=()=
   draw();
 });
 document.getElementById('finishArea').onclick = finishArea;
+document.getElementById('undoMeasure').onclick = undoMeasurement;
+document.getElementById('redoMeasure').onclick = redoMeasurement;
+refreshHistoryButtons();
 document.getElementById('clearMeasure').onclick = () => {
+  saveMeasurementHistory();
   measurePoints.length = 0;
   completedDistances.length = 0;
   measureHoverPoint=null;
@@ -545,7 +565,7 @@ document.getElementById('clearMeasure').onclick = () => {
   updateMeasureReadout(); draw();
 };
 
-let isDragging = false, middlePanning = false, lastX=0, lastY=0;
+let isDragging = false, middlePanning = false, editingDistance=null, editingAreaPoint=null, lastX=0, lastY=0;
 canvas.addEventListener('mousedown', (ev) => {
   if (ev.button === 1 && (measureActive || areaActive)) {
     ev.preventDefault(); middlePanning = true; lastX=ev.clientX; lastY=ev.clientY;
@@ -554,14 +574,22 @@ canvas.addEventListener('mousedown', (ev) => {
   if(areaActive&&areaMode==='rectangle'){
     const rect=canvas.getBoundingClientRect(),sx=ev.clientX-rect.left,sy=ev.clientY-rect.top;
     editingCorner=findRectangleCorner(sx,sy);
-    if(editingCorner){ev.preventDefault();return;}
+    if(editingCorner){saveMeasurementHistory();ev.preventDefault();return;}
+    saveMeasurementHistory();
     const [x,y]=screenToWorld(sx,sy);rectangleStart={x,y};
     setRectanglePreview(rectangleStart,rectangleStart);draw();ev.preventDefault();return;
   }
+  if(areaActive&&areaMode==='polyline'){
+    const rect=canvas.getBoundingClientRect(),hit=findAreaPoint(ev.clientX-rect.left,ev.clientY-rect.top);
+    if(hit){saveMeasurementHistory();editingAreaPoint=hit;ev.preventDefault();return;}
+  }
   if (measureActive) {
     const rect = canvas.getBoundingClientRect();
+    const hit=findDistancePoint(ev.clientX-rect.left,ev.clientY-rect.top);
+    if(hit){saveMeasurementHistory();editingDistance=hit;ev.preventDefault();return;}
     const [rawX,rawY] = screenToWorld(ev.clientX-rect.left, ev.clientY-rect.top);
     const point = snapToGeometry(rawX,rawY);
+    saveMeasurementHistory();
     measurePoints.push(point);
     if (measurePoints.length === 2) {
       completedDistances.push({start:measurePoints[0],end:measurePoints[1]});
@@ -581,8 +609,10 @@ canvas.addEventListener('mousedown', (ev) => {
   isDragging = true; lastX = ev.clientX; lastY = ev.clientY;
   canvas.classList.add('dragging');
 });
-window.addEventListener('mouseup', () => { isDragging=false; middlePanning=false; canvas.classList.remove('dragging'); });
+window.addEventListener('mouseup', () => { isDragging=false; middlePanning=false; editingDistance=null; editingAreaPoint=null; canvas.classList.remove('dragging'); });
 window.addEventListener('mousemove', (ev) => {
+  if(editingDistance){const rect=canvas.getBoundingClientRect(),[x,y]=screenToWorld(ev.clientX-rect.left,ev.clientY-rect.top);completedDistances[editingDistance.measurementIndex][editingDistance.endpoint]=snapToGeometry(x,y);renderMeasurementList();draw();return;}
+  if(editingAreaPoint){const rect=canvas.getBoundingClientRect(),[x,y]=screenToWorld(ev.clientX-rect.left,ev.clientY-rect.top);completedAreas[editingAreaPoint.areaIndex][editingAreaPoint.pointIndex]=snapToGeometry(x,y);renderMeasurementList();draw();return;}
   if(editingCorner){const rect=canvas.getBoundingClientRect(),[x,y]=screenToWorld(ev.clientX-rect.left,ev.clientY-rect.top);completedAreas[editingCorner.areaIndex][editingCorner.pointIndex]=snapToGeometry(x,y);renderMeasurementList();draw();return;}
   if(rectangleStart){const rect=canvas.getBoundingClientRect(),[x,y]=screenToWorld(ev.clientX-rect.left,ev.clientY-rect.top);setRectanglePreview(rectangleStart,{x,y});draw();return;}
   if (middlePanning) {
@@ -612,9 +642,10 @@ canvas.addEventListener('wheel', (ev) => {
 
 document.getElementById('zoomFit').onclick = () => { fitView(); draw(); };
 // ---- Touch support: one-finger measure, two-finger pan while measuring ----
-let touchMode = null; // 'pan' | 'pinch' | 'measure-pan'
+let touchMode = null; // pan, pinch, tap, edit, or active-tool pinch
 let lastTouchX = 0, lastTouchY = 0;
 let lastPinchDist = 0, lastPinchMidX = 0, lastPinchMidY = 0;
+let pendingMeasureTouch=null,pendingAreaTouch=null;
 
 function touchDist(t0, t1) {
   const dx = t0.clientX - t1.clientX, dy = t0.clientY - t1.clientY;
@@ -633,35 +664,26 @@ canvas.addEventListener('touchstart', (ev) => {
   if(areaActive&&areaMode==='rectangle'&&ev.touches.length===1){
     const touch=ev.touches[0],sx=touch.clientX-rect.left,sy=touch.clientY-rect.top;
     editingCorner=findRectangleCorner(sx,sy);
-    if(editingCorner){touchMode='rect-edit';return;}
+    if(editingCorner){saveMeasurementHistory();touchMode='rect-edit';return;}
+    saveMeasurementHistory();
     const [x,y]=screenToWorld(sx,sy);rectangleStart={x,y};setRectanglePreview(rectangleStart,rectangleStart);touchMode='rect-draw';draw();return;
   }
   if (measureActive && ev.touches.length === 1) {
     const touch = ev.touches[0];
-    const [rawX,rawY] = screenToWorld(touch.clientX-rect.left, touch.clientY-rect.top);
-    const point = snapToGeometry(rawX,rawY);
-    measurePoints.push(point);
-    if (measurePoints.length === 2) {
-      completedDistances.push({start:measurePoints[0],end:measurePoints[1]});
-      measurePoints.length = 0;
-      renderMeasurementList();
-    }
-    measureHoverPoint=null;
-    updateMeasureReadout(); draw();
-    touchMode = null;
-    return;
+    const hit=findDistancePoint(touch.clientX-rect.left,touch.clientY-rect.top);
+    if(hit){saveMeasurementHistory();editingDistance=hit;touchMode='edit-distance';return;}
+    pendingMeasureTouch={x:touch.clientX-rect.left,y:touch.clientY-rect.top};touchMode='measure-tap';return;
   }
-  if (areaActive && ev.touches.length === 1) {
+  if (areaActive && areaMode==='polyline' && ev.touches.length === 1) {
     const touch = ev.touches[0];
-    const [x,y] = screenToWorld(touch.clientX-rect.left, touch.clientY-rect.top);
-    addAreaPoint(x,y);
-    touchMode = null;
-    return;
+    const hit=findAreaPoint(touch.clientX-rect.left,touch.clientY-rect.top);
+    if(hit){saveMeasurementHistory();editingAreaPoint=hit;touchMode='edit-area-point';return;}
+    pendingAreaTouch={x:touch.clientX-rect.left,y:touch.clientY-rect.top};touchMode='area-tap';return;
   }
   if ((measureActive || areaActive) && ev.touches.length === 2) {
     if(areaMode==='rectangle'&&rectangleStart){rectangleStart=null;areaPoints.length=0;draw();}
-    editingCorner=null;
-    touchMode = 'measure-pan';
+    pendingMeasureTouch=null;pendingAreaTouch=null;editingDistance=null;editingAreaPoint=null;editingCorner=null;
+    touchMode = 'measure-pinch';lastPinchDist=touchDist(ev.touches[0],ev.touches[1]);
     [lastPinchMidX, lastPinchMidY] = touchMid(ev.touches[0], ev.touches[1], rect);
     return;
   }
@@ -680,11 +702,13 @@ canvas.addEventListener('touchmove', (ev) => {
   ev.preventDefault();
   if(touchMode==='rect-draw'&&ev.touches.length===1){const rect=canvas.getBoundingClientRect(),touch=ev.touches[0],[x,y]=screenToWorld(touch.clientX-rect.left,touch.clientY-rect.top);setRectanglePreview(rectangleStart,{x,y});draw();return;}
   if(touchMode==='rect-edit'&&editingCorner&&ev.touches.length===1){const rect=canvas.getBoundingClientRect(),touch=ev.touches[0],[x,y]=screenToWorld(touch.clientX-rect.left,touch.clientY-rect.top);completedAreas[editingCorner.areaIndex][editingCorner.pointIndex]=snapToGeometry(x,y);renderMeasurementList();draw();return;}
-  if (touchMode === 'measure-pan' && ev.touches.length === 2) {
+  if(touchMode==='edit-distance'&&editingDistance&&ev.touches.length===1){const rect=canvas.getBoundingClientRect(),touch=ev.touches[0],[x,y]=screenToWorld(touch.clientX-rect.left,touch.clientY-rect.top);completedDistances[editingDistance.measurementIndex][editingDistance.endpoint]=snapToGeometry(x,y);renderMeasurementList();draw();return;}
+  if(touchMode==='edit-area-point'&&editingAreaPoint&&ev.touches.length===1){const rect=canvas.getBoundingClientRect(),touch=ev.touches[0],[x,y]=screenToWorld(touch.clientX-rect.left,touch.clientY-rect.top);completedAreas[editingAreaPoint.areaIndex][editingAreaPoint.pointIndex]=snapToGeometry(x,y);renderMeasurementList();draw();return;}
+  if (touchMode === 'measure-pinch' && ev.touches.length === 2) {
     const rect=canvas.getBoundingClientRect();
     const [midX,midY]=touchMid(ev.touches[0],ev.touches[1],rect);
-    offsetX += midX-lastPinchMidX; offsetY += midY-lastPinchMidY;
-    lastPinchMidX=midX; lastPinchMidY=midY; draw(); return;
+    if(lastPinchDist>0){const [wx,wy]=screenToWorld(lastPinchMidX,lastPinchMidY),factor=touchDist(ev.touches[0],ev.touches[1])/lastPinchDist;scale*=factor;const [nsx,nsy]=worldToScreen(wx,wy);offsetX+=midX-nsx;offsetY+=midY-nsy;}
+    lastPinchDist=touchDist(ev.touches[0],ev.touches[1]);lastPinchMidX=midX; lastPinchMidY=midY; draw(); return;
   }
   if (measureActive && measurePoints.length===1 && ev.touches.length===1) {
     queueDistancePreview(ev.touches[0].clientX,ev.touches[0].clientY); return;
@@ -722,7 +746,11 @@ canvas.addEventListener('touchend', (ev) => {
   ev.preventDefault();
   if(touchMode==='rect-draw'){finishRectangle();touchMode=null;return;}
   if(touchMode==='rect-edit'){editingCorner=null;touchMode=null;return;}
-  if (touchMode === 'measure-pan') { touchMode=null; return; }
+  if(touchMode==='measure-tap'&&pendingMeasureTouch&&ev.touches.length===0){const [x,y]=screenToWorld(pendingMeasureTouch.x,pendingMeasureTouch.y);saveMeasurementHistory();measurePoints.push(snapToGeometry(x,y));pendingMeasureTouch=null;if(measurePoints.length===2){completedDistances.push({start:measurePoints[0],end:measurePoints[1]});measurePoints.length=0;renderMeasurementList();}updateMeasureReadout();draw();touchMode=null;return;}
+  if(touchMode==='area-tap'&&pendingAreaTouch&&ev.touches.length===0){const [x,y]=screenToWorld(pendingAreaTouch.x,pendingAreaTouch.y);pendingAreaTouch=null;addAreaPoint(x,y);touchMode=null;return;}
+  if(touchMode==='edit-distance'){editingDistance=null;touchMode=null;return;}
+  if(touchMode==='edit-area-point'){editingAreaPoint=null;touchMode=null;return;}
+  if (touchMode === 'measure-pinch') { touchMode=null; return; }
   if (ev.touches.length === 0) {
     touchMode = null;
   } else if (ev.touches.length === 1) {
