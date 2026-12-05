@@ -37,18 +37,20 @@
   .measure-total { display:flex; justify-content:space-between; color:#bdc9ca; font-size:9px; }
   .measure-total strong { color:#8de0c1; font:600 10px Consolas,monospace; }
   @media(max-width:760px) {
-    #measurePanel { top:8px; right:8px; width:min(246px,calc(100vw - 16px)); max-height:40vh; padding:8px 9px; }
-    #toolbar { left:8px; right:8px; bottom:calc(8px + env(safe-area-inset-bottom, 0px)); transform:none; width:auto; max-width:none; padding:0; gap:6px; border-radius:0; }
-    #toolbar button { flex:1 1 auto; min-width:0; min-height:48px; padding:10px 8px; font-size:13px; }
-    #toolbar .tool-icon { width:16px; height:16px; margin-right:4px; }
+    #measurePanel { top:8px; right:8px; width:min(210px,calc(100vw - 16px)); max-height:none; padding:7px 9px; }
+    #measurePanel .panel-kicker, #measurePanel h2, #measureList { display:none; }
+    .measure-totals { border-top:0; padding-top:0; gap:2px; }
+    #toolbar { left:8px; right:8px; bottom:calc(8px + env(safe-area-inset-bottom, 0px)); transform:none; width:auto; max-width:none; flex-wrap:nowrap; padding:0; gap:5px; border-radius:0; }
+    #toolbar button { flex:1 1 0; min-width:0; min-height:48px; padding:8px 2px; font-size:11px; white-space:nowrap; }
+    #toolbar .tool-icon { display:none; }
     #areaModeMenu { left:0; transform:none; }
     #areaModeMenu button { flex:0 0 auto; min-height:44px; }
     #measureReadout { font-size:12px; line-height:1.35; }
   }
   @media(max-width:420px) {
-    #toolbar { gap:5px; padding:0; }
-    #toolbar button { flex-basis:calc(33.333% - 5px); min-height:48px; padding:9px 5px; font-size:12px; }
-    #measurePanel { width:min(246px,calc(100vw - 16px)); max-height:38vh; }
+    #toolbar { gap:4px; padding:0; }
+    #toolbar button { flex:1 1 0; min-height:48px; padding:7px 1px; font-size:10px; }
+    #measurePanel { width:min(210px,calc(100vw - 16px)); }
   }
   canvas.measuring { cursor:crosshair; }
   canvas.areaing { cursor:crosshair; }
