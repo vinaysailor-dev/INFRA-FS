@@ -1,0 +1,23 @@
+{
+  "name": "FPV BACKYARD REVAMP",
+  "school": "FS Pre School Vesu",
+  "files": [
+    {
+      "label": "CAD",
+      "path": "CAD/FPV PLAY AREA REVAMP_canvas.html"
+    },
+    {
+      "label": "3D",
+      "path": "3D/index.html"
+    },
+    {
+      "label": "360",
+      "path": "360/FPV BACKYARD 360.html"
+    },
+    {
+      "label": "Photos",
+      "path": "https://photos.app.goo.gl/SQNWXDG7YWCQvfCJ9",
+      "external": true
+    }
+  ]
+}

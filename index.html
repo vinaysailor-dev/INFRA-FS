@@ -31,6 +31,7 @@
     header { position: sticky; top: 0; z-index: 20; padding: 13px 0; background: rgba(245, 246, 242, .94); border-bottom: 1px solid rgba(227, 232, 225, .8); backdrop-filter: blur(14px); }
     .topbar { display: flex; justify-content: space-between; align-items: center; }
     .brand { display: inline-flex; align-items: center; gap: 12px; color: var(--ink); text-decoration: none; font-weight: 800; letter-spacing: -.04em; font-size: 20px; }
+    .brand:focus-visible, .header-home:focus-visible { outline: 3px solid #7da4df; outline-offset: 3px; }
     .brand-mark { width: 38px; height: 38px; display: grid; place-items: center; color: #fff; background: var(--green); border-radius: 12px; font-size: 14px; letter-spacing: -.05em; }
     .header-note { color: var(--muted); font-size: 13px; }
     .header-home { border: 1px solid var(--line); border-radius: 999px; padding: 8px 13px; color: var(--green-dark); background: #fff; font-size: 12px; font-weight: 800; white-space: nowrap; }
@@ -122,7 +123,7 @@
 <body>
   <header>
     <div class="shell topbar">
-      <a class="brand" href="#home" aria-label="FS INFRA home">
+      <a class="brand" href="#home" id="brand-home" aria-label="FS INFRA home">
         <span class="brand-mark">FS</span><span>FS INFRA</span>
       </a>
       <div style="display:flex;align-items:center;gap:18px"><span class="header-note">Infrastructure information · School network</span><button class="header-home" id="header-home" type="button">← All locations</button></div>
@@ -244,6 +245,13 @@
       grid.appendChild(card);
     });
 
+    function renderLocation() {
+      const slug = decodeURIComponent(location.hash.slice(1));
+      const index = schools.findIndex(school => school.code.toLowerCase().replaceAll(" ", "-") === slug);
+      if (index >= 0) return showSchool(index);
+      showHome();
+    }
+
     function showSchool(index) {
       const school = schools[index];
       if (!school) return showHome();
@@ -308,14 +316,15 @@
       });
       homeView.hidden = true;
       schoolView.hidden = false;
-      history.replaceState(null, "", `#${encodeURIComponent(school.code.toLowerCase().replaceAll(" ", "-"))}`);
+      const hash = `#${encodeURIComponent(school.code.toLowerCase().replaceAll(" ", "-"))}`;
+      if (location.hash !== hash) history.pushState(null, "", hash);
       window.scrollTo(0, 0);
     }
 
     function showHome() {
       schoolView.hidden = true;
       homeView.hidden = false;
-      history.replaceState(null, "", "#home");
+      if (location.hash !== "#home") history.pushState(null, "", "#home");
       window.scrollTo(0, 0);
     }
 
@@ -335,18 +344,13 @@
       window.open(card.dataset.href, "_blank", "noopener");
     });
     document.getElementById("header-home").addEventListener("click", showHome);
-    window.addEventListener("hashchange", () => {
-      if (location.hash === "#home" || !location.hash) return showHome();
-      const slug = decodeURIComponent(location.hash.slice(1));
-      const index = schools.findIndex(school => school.code.toLowerCase().replaceAll(" ", "-") === slug);
-      if (index >= 0) showSchool(index);
+    document.getElementById("brand-home").addEventListener("click", event => {
+      event.preventDefault();
+      showHome();
     });
-
-    if (location.hash && location.hash !== "#home") {
-      const slug = decodeURIComponent(location.hash.slice(1));
-      const index = schools.findIndex(school => school.code.toLowerCase().replaceAll(" ", "-") === slug);
-      if (index >= 0) showSchool(index);
-    }
+    window.addEventListener("popstate", renderLocation);
+    window.addEventListener("hashchange", renderLocation);
+    renderLocation();
   </script>
 </body>
 </html>

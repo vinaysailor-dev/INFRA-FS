@@ -1,0 +1,13 @@
+.project-navigation{position:fixed;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:2147483646;font:13px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;color:#173b76}
+.project-navigation__summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;max-width:min(360px,calc(100vw - 24px));padding:8px 10px 8px 13px;border:1px solid #ffffff80;border-radius:13px;background:rgba(18,47,97,.94);color:#fff;box-shadow:0 5px 18px #0d22463b;backdrop-filter:blur(10px)}
+.project-navigation__summary::-webkit-details-marker{display:none}
+.project-navigation__summary:focus-visible,.project-navigation__link:focus-visible{outline:3px solid #9bb9eb;outline-offset:3px}
+.project-navigation__title{min-width:0}
+.project-navigation__school{display:block;color:#d8e4f8;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.11em}
+.project-navigation__name{display:block;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:800;letter-spacing:.01em}
+.project-navigation__arrow{display:grid;place-items:center;width:27px;height:27px;flex:none;border-radius:8px;background:#ffffff1f;font-size:14px}
+.project-navigation[open] .project-navigation__summary{border-color:#bfd1ef}
+.project-navigation__menu{position:absolute;top:calc(100% + 7px);right:0;display:grid;grid-template-columns:repeat(2,minmax(88px,1fr));gap:6px;min-width:205px;padding:8px;border:1px solid #ffffff80;border-radius:14px;background:rgba(18,47,97,.97);box-shadow:0 9px 25px #0d22464d;backdrop-filter:blur(10px)}
+.project-navigation__link{display:flex;align-items:center;justify-content:center;min-height:42px;padding:8px 12px;border:1px solid #ffffff30;border-radius:10px;background:#ffffff12;color:#fff;text-decoration:none;font-size:12px;font-weight:800;white-space:nowrap}
+.project-navigation__link:hover,.project-navigation__link[aria-current=page]{background:#fff;color:#173b76}
+@media(max-width:520px){.project-navigation{top:max(8px,env(safe-area-inset-top))}.project-navigation__summary{gap:7px;padding:6px 7px 6px 10px;border-radius:11px}.project-navigation__name{max-width:min(72vw,260px);font-size:11px}.project-navigation__school{font-size:8px}.project-navigation__arrow{width:25px;height:25px}.project-navigation__menu{left:50%;right:auto;transform:translateX(-50%);min-width:190px;grid-template-columns:repeat(2,minmax(82px,1fr));padding:7px}.project-navigation__link{min-height:44px;font-size:13px}}
