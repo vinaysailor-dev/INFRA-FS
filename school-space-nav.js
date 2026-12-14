@@ -11,6 +11,7 @@
     ],
     FSK: [
       { label: "CAD", path: "school-data/FSK/CAD/FSK_KEYPLAN_canvas.html" },
+      { label: "Layout", path: "school-data/FSK/Layout/pdf-viewer.html?pdf=FSK%20Layout.pdf" },
       { label: "Data", path: "school-data/FSK/Data/data.html" }
     ]
   };
