@@ -10,6 +10,7 @@
       { label: "Data", path: "school-data/FALH/Data/data.html" }
     ],
     FSK: [
+      { label: "3D", path: "school-data/FSK/3D/index.html" },
       { label: "CAD", path: "school-data/FSK/CAD/FSK_KEYPLAN_canvas.html" },
       { label: "Layout", path: "school-data/FSK/Layout/pdf-viewer.html?pdf=FSK%20Layout.pdf" },
       { label: "Data", path: "school-data/FSK/Data/data.html" }
